@@ -19,7 +19,7 @@ fun createInfoBox(c: Context, locked: Boolean): View? {
     val q = d * prefs.getInt("qsize", 100) / 100f
     val box = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(Color.TRANSPARENT)
+        setBackgroundColor(Color.argb(150, 0, 0, 0))
         setPadding(8, 8, 8, 8)
     }
     fun text(value: String) = TextView(c).apply {
