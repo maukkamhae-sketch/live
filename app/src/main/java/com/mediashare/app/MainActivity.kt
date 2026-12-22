@@ -17,7 +17,18 @@ class MainActivity : Activity() {
         }
         val start = Button(this).apply { text = "Tampilkan overlay" }
         val stop = Button(this).apply { text = "Matikan overlay" }
+        val size = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
+        listOf("Kecil" to 60, "Sedang" to 80, "Besar" to 100).forEach { (label, value) ->
+            val b = RadioButton(this).apply { text = label; id = value }
+            size.addView(b)
+        }
+        size.check(prefs.getInt("size", 80))
+        val lock = CheckBox(this).apply {
+            text = "Kunci (sentuhan tembus ke game)"
+            isChecked = prefs.getBoolean("lock", false)
+        }
         start.setOnClickListener {
+            prefs.edit().putInt("size", size.checkedRadioButtonId).putBoolean("lock", lock.isChecked).apply()
             val link = url.text.toString().trim()
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -31,7 +42,7 @@ class MainActivity : Activity() {
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 96, 48, 48)
-            addView(url); addView(start); addView(stop)
+            addView(url); addView(size); addView(lock); addView(start); addView(stop)
         })
     }
 }
