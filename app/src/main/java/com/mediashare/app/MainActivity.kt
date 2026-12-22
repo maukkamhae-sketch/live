@@ -40,6 +40,31 @@ class MainActivity : Activity() {
                 Toast.makeText(context, "Skor direset, tampilkan ulang overlay", Toast.LENGTH_SHORT).show()
             }
         }
+        val bad = EditText(this).apply {
+            hint = "Kata yang disensor, pisahkan dengan koma"
+            setText(prefs.getString("bad", "anjing,bangsat,kontol,memek,ngentot,bokep"))
+        }
+        val sliders = listOf("bsize" to "Tombol sensor", "qsize" to "QR", "isize" to "Skor dan teks").map { (key, name) ->
+            val title = TextView(this)
+            val bar = SeekBar(this).apply { min = 50; max = 200; progress = prefs.getInt(key, 100) }
+            title.text = "$name: ${bar.progress}%"
+            bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(b: SeekBar, value: Int, fromUser: Boolean) {
+                    title.text = "$name: $value%"
+                    prefs.edit().putInt(key, value).apply()
+                }
+                override fun onStartTrackingTouch(b: SeekBar) {}
+                override fun onStopTrackingTouch(b: SeekBar) {}
+            })
+            title to bar
+        }
+        val pick = Button(this).apply {
+            text = "Pilih lagu"
+            setOnClickListener {
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).setType("audio/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1)
+            }
+        }
         val start = Button(this).apply { text = "Tampilkan overlay" }
         val stop = Button(this).apply { text = "Matikan overlay" }
         val label = TextView(this)
@@ -63,7 +88,8 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("lock", false)
         }
         start.setOnClickListener {
-            prefs.edit().putString("note", note.text.toString().trim())
+            prefs.edit().putString("bad", bad.text.toString()).apply()
+                prefs.edit().putString("note", note.text.toString().trim())
                     .putBoolean("qr", qr.isChecked).putBoolean("score", score.isChecked).apply()
                 prefs.edit().putInt("size", size.progress).putBoolean("full", full.isChecked).putBoolean("lock", lock.isChecked).apply()
             val link = url.text.toString().trim()
@@ -82,7 +108,17 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 96, 48, 48)
-            addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(start); addView(stop)
+            addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(bad); addView(pick); sliders.forEach { addView(it.first); addView(it.second) }; addView(start); addView(stop)
         }) })
+    }
+
+    override fun onActivityResult(code: Int, result: Int, data: Intent?) {
+        super.onActivityResult(code, result, data)
+        if (code != 1 || result != RESULT_OK || data == null) return
+        val clip = data.clipData
+        val uris = if (clip != null) (0 until clip.itemCount).map { clip.getItemAt(it).uri } else listOfNotNull(data.data)
+        uris.forEach { contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        getSharedPreferences("ms", MODE_PRIVATE).edit().putString("songs", uris.joinToString("\n")).apply()
+        Toast.makeText(this, "${uris.size} lagu dipilih, tampilkan ulang overlay", Toast.LENGTH_SHORT).show()
     }
 }

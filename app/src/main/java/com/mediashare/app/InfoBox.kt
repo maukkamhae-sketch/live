@@ -14,7 +14,9 @@ fun createInfoBox(c: Context, locked: Boolean): View? {
     if (!showQr && !showScore && note.isEmpty()) return null
 
     val wm = c.getSystemService(WindowManager::class.java)
+    val s = prefs.getInt("isize", 100) / 100f
     val d = c.resources.displayMetrics.density
+    val q = d * prefs.getInt("qsize", 100) / 100f
     val box = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
         setBackgroundColor(Color.argb(150, 0, 0, 0))
@@ -22,16 +24,16 @@ fun createInfoBox(c: Context, locked: Boolean): View? {
     }
     fun text(value: String) = TextView(c).apply {
         text = value
-        textSize = 14f
+        textSize = 14f * s
         setTextColor(Color.WHITE)
         box.addView(this)
     }
     if (showQr) box.addView(ImageView(c).apply { setImageResource(R.drawable.qr); adjustViewBounds = true },
-        LinearLayout.LayoutParams((130 * d).toInt(), -2))
-    if (note.isNotEmpty()) text(note).maxWidth = (130 * d).toInt()
+        LinearLayout.LayoutParams((130 * q).toInt(), -2))
+    if (note.isNotEmpty()) text(note).maxWidth = (130 * d * s).toInt()
     if (showScore) listOf("win" to "WIN", "lose" to "LOSE").forEach { (key, name) ->
         val t = text("$name : ${prefs.getInt(key, 0)}")
-        t.textSize = 20f
+        t.textSize = 20f * s
         t.setOnClickListener {
             val n = prefs.getInt(key, 0) + 1
             prefs.edit().putInt(key, n).apply()
