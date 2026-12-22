@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 
 class OverlayService : Service() {
     private var root: FrameLayout? = null
+    private var info: View? = null
     private var views = listOf<WebView>()
     override fun onBind(intent: Intent?) = null
 
@@ -64,11 +65,14 @@ class OverlayService : Service() {
         view.setBackgroundColor(Color.argb(if (locked) 0 else 80, 0, 0, 0))
         wm.addView(view, lp)
         root = view
+        info = createInfoBox(this, prefs.getBoolean("lock", false))
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
         root?.let { getSystemService(WindowManager::class.java).removeView(it) }
+        info?.let { getSystemService(WindowManager::class.java).removeView(it) }
+        info = null
         views.forEach { it.destroy() }
         root = null
     }

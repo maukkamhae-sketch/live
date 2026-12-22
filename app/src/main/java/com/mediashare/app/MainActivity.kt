@@ -27,6 +27,19 @@ class MainActivity : Activity() {
             } }
         url.setSingleLine()
         url2.setSingleLine()
+        val note = EditText(this).apply {
+            hint = "Teks sendiri (boleh kosong)"
+            setText(prefs.getString("note", ""))
+        }
+        val qr = CheckBox(this).apply { text = "Tampilkan QR"; isChecked = prefs.getBoolean("qr", true) }
+        val score = CheckBox(this).apply { text = "Tampilkan Win/Lose"; isChecked = prefs.getBoolean("score", true) }
+        val reset = Button(this).apply {
+            text = "Reset Win/Lose"
+            setOnClickListener {
+                prefs.edit().putInt("win", 0).putInt("lose", 0).apply()
+                Toast.makeText(context, "Skor direset, tampilkan ulang overlay", Toast.LENGTH_SHORT).show()
+            }
+        }
         val start = Button(this).apply { text = "Tampilkan overlay" }
         val stop = Button(this).apply { text = "Matikan overlay" }
         val label = TextView(this)
@@ -50,7 +63,9 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("lock", false)
         }
         start.setOnClickListener {
-            prefs.edit().putInt("size", size.progress).putBoolean("full", full.isChecked).putBoolean("lock", lock.isChecked).apply()
+            prefs.edit().putString("note", note.text.toString().trim())
+                    .putBoolean("qr", qr.isChecked).putBoolean("score", score.isChecked).apply()
+                prefs.edit().putInt("size", size.progress).putBoolean("full", full.isChecked).putBoolean("lock", lock.isChecked).apply()
             val link = url.text.toString().trim()
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -64,10 +79,10 @@ class MainActivity : Activity() {
             } else Toast.makeText(this, "Link harus https://", Toast.LENGTH_SHORT).show()
         }
         stop.setOnClickListener { stopService(Intent(this, OverlayService::class.java)) }
-        setContentView(LinearLayout(this).apply {
+        setContentView(ScrollView(this).apply { addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 96, 48, 48)
-            addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(start); addView(stop)
-        })
+            addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(start); addView(stop)
+        }) })
     }
 }
