@@ -1,0 +1,73 @@
+const http = require('http');
+const { WebcastPushConnection } = require('tiktok-live-connector');
+
+const USER = process.env.TIKTOK_USER;            // username tanpa @
+const KEY = process.env.KEY;                     // kata sandi overlay
+const MIN = Number(process.env.MIN_COIN || 10);  // koin per 1 video
+const SEC = Number(process.env.MAX_SEC || 60);   // durasi per video
+if (!USER || !KEY) throw new Error('Isi TIKTOK_USER dan KEY');
+
+const coins = new Map(), queue = [], clients = new Set();
+let now = null;
+
+const send = (res) => res.write(`data: ${JSON.stringify(now)}\n\n`);
+function next() {
+  now = queue.shift() || null;
+  clients.forEach(send);
+  if (now) setTimeout(next, SEC * 1000);
+}
+function add(name, text) {
+  const m = String(text).match(/(?:youtu\.be\/|v=|shorts\/|^)([\w-]{11})(?![\w-])/);
+  if (!m || queue.length >= 20) return false;
+  queue.push({ id: m[1], name });
+  if (!now) next();
+  return true;
+}
+
+const page = `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:transparent;font:bold 14px sans-serif;color:#fff}
+iframe{width:100%;height:100%;border:0}#n{position:fixed;left:6px;top:6px;background:#000a;padding:3px 8px;border-radius:6px}</style>
+<div id="v"></div><div id="n">MediaShare siap</div>
+<script>
+new EventSource('/events'+location.search).onmessage=e=>{
+  const d=JSON.parse(e.data);
+  v.style.height='100%';
+  v.innerHTML=d?'<iframe allow="autoplay" src="https://www.youtube.com/embed/'+d.id+'?autoplay=1&controls=0&playsinline=1"></iframe>':'';
+  n.textContent=d?'Dari '+d.name:'MediaShare siap';
+};
+</script>`;
+
+http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  if (u.searchParams.get('key') !== KEY) { res.writeHead(403); return res.end('key salah'); }
+  if (u.pathname === '/events') {
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
+    clients.add(res); send(res);
+    const ping = setInterval(() => res.write(':\n\n'), 20000);
+    return req.on('close', () => { clearInterval(ping); clients.delete(res); });
+  }
+  if (u.pathname === '/test') {
+    return res.end(add('Tes', u.searchParams.get('v') || '') ? 'masuk antrean' : 'link salah');
+  }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(page);
+}).listen(process.env.PORT || 3000);
+
+const live = new WebcastPushConnection(USER);
+function connect() {
+  live.connect().then(() => console.log('Tersambung ke live'))
+    .catch((e) => { console.log('Gagal:', e.message); setTimeout(connect, 15000); });
+}
+live.on('disconnected', () => setTimeout(connect, 15000));
+live.on('gift', (d) => {
+  if (d.giftType === 1 && !d.repeatEnd) return; // tunggu combo selesai
+  const total = (coins.get(d.uniqueId) || 0) + d.diamondCount * (d.repeatCount || 1);
+  coins.set(d.uniqueId, total);
+  console.log(d.uniqueId, 'saldo', total);
+});
+live.on('chat', (d) => {
+  const [cmd, link] = d.comment.trim().split(/\s+/);
+  const have = coins.get(d.uniqueId) || 0;
+  if (cmd === '!play' && link && have >= MIN && add(d.uniqueId, link)) coins.set(d.uniqueId, have - MIN);
+});
+connect();
