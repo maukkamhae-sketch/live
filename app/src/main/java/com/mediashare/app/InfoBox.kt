@@ -19,13 +19,14 @@ fun createInfoBox(c: Context, locked: Boolean): View? {
     val q = d * prefs.getInt("qsize", 100) / 100f
     val box = LinearLayout(c).apply {
         orientation = LinearLayout.VERTICAL
-        setBackgroundColor(Color.argb(150, 0, 0, 0))
+        setBackgroundColor(Color.TRANSPARENT)
         setPadding(8, 8, 8, 8)
     }
     fun text(value: String) = TextView(c).apply {
         text = value
         textSize = 14f * s
         setTextColor(Color.WHITE)
+        setShadowLayer(6f, 2f, 2f, Color.BLACK)
         box.addView(this)
     }
     if (showQr) box.addView(ImageView(c).apply { setImageResource(R.drawable.qr); adjustViewBounds = true },

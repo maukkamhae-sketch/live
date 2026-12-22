@@ -47,6 +47,21 @@ class OverlayService : Service() {
             while((i=s.toLowerCase().indexOf(k))>-1)s=s.slice(0,i)+'*'.repeat(k.length)+s.slice(i+k.length)});
             if(s!==n.nodeValue)n.nodeValue=s}}clean();
             new MutationObserver(clean).observe(document.body,{childList:true,subtree:true,characterData:true})})($words)"""
+        val fitScript = """(function(){setInterval(function(){
+            var b=document.body;b.style.margin='0';b.style.transform='none';
+            var l=1e9,t=1e9,r=-1e9,m=-1e9;
+            b.querySelectorAll('*').forEach(function(e){
+              var media=/^(IMG|VIDEO|IFRAME|CANVAS|SVG)$/i.test(e.tagName);
+              var text=Array.prototype.some.call(e.childNodes,function(n){return n.nodeType==3&&n.nodeValue.trim()});
+              if(!media&&!text)return;
+              for(var a=e;a;a=a.parentElement){var s=getComputedStyle(a);if(s.display=='none'||s.visibility=='hidden'||s.opacity=='0')return}
+              var q=e.getBoundingClientRect();if(q.width<2||q.height<2)return;
+              l=Math.min(l,q.left);t=Math.min(t,q.top);r=Math.max(r,q.right);m=Math.max(m,q.bottom)});
+            if(r<=l||m<=t)return;
+            var k=Math.min(innerWidth/(r-l),innerHeight/(m-t)),o=b.getBoundingClientRect();
+            b.style.transformOrigin='0 0';
+            b.style.transform='translate('+((innerWidth-k*(r-l))/2-o.left-k*(l-o.left))+'px,'+((innerHeight-k*(m-t))/2-o.top-k*(t-o.top))+'px) scale('+k+')';
+          },500)})()"""
         val links = (listOf(url) + listOf("url2", "url3", "url4").map { prefs.getString(it, "") ?: "" }).filter { it.startsWith("https://") }
         views = links.map { link ->
             WebView(this).apply {
@@ -65,7 +80,8 @@ class OverlayService : Service() {
                 }
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(page: WebView, address: String) {
-                        page.evaluateJavascript("document.documentElement.style.zoom='${percent / 100f}'", null)
+                        if (prefs.getBoolean("fit", true)) page.evaluateJavascript(fitScript, null)
+                        else page.evaluateJavascript("document.documentElement.style.zoom='${percent / 100f * prefs.getInt("content", 180) / 100f}'", null)
                         page.evaluateJavascript(filter, null)
                     }
                 }
@@ -73,7 +89,7 @@ class OverlayService : Service() {
                 view.addView(this)
             }
         }
-        view.setBackgroundColor(Color.argb(if (locked) 0 else 80, 0, 0, 0))
+        view.setBackgroundColor(Color.TRANSPARENT)
         wm.addView(view, lp)
         root = view
         music = MusicBar(this).also { it.show() }

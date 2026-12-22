@@ -44,9 +44,9 @@ class MainActivity : Activity() {
             hint = "Kata yang disensor, pisahkan dengan koma"
             setText(prefs.getString("bad", "anjing,bangsat,kontol,memek,ngentot,bokep"))
         }
-        val sliders = listOf("bsize" to "Tombol sensor", "qsize" to "QR", "isize" to "Skor dan teks").map { (key, name) ->
+        val sliders = listOf("bsize" to "Tombol sensor", "qsize" to "QR", "isize" to "Skor dan teks", "content" to "Isi notifikasi").map { (key, name) ->
             val title = TextView(this)
-            val bar = SeekBar(this).apply { min = 50; max = 200; progress = prefs.getInt(key, 100) }
+            val bar = SeekBar(this).apply { min = 50; max = if (key == "content") 300 else 200; progress = prefs.getInt(key, if (key == "content") 180 else 100) }
             title.text = "$name: ${bar.progress}%"
             bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(b: SeekBar, value: Int, fromUser: Boolean) {
@@ -65,6 +65,7 @@ class MainActivity : Activity() {
                     .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), 1)
             }
         }
+        val fit = CheckBox(this).apply { text = "Isi penuhi kotak"; isChecked = prefs.getBoolean("fit", true) }
         val start = Button(this).apply { text = "Tampilkan overlay" }
         val stop = Button(this).apply { text = "Matikan overlay" }
         val label = TextView(this)
@@ -88,7 +89,8 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("lock", false)
         }
         start.setOnClickListener {
-            prefs.edit().putString("bad", bad.text.toString()).apply()
+            prefs.edit().putBoolean("fit", fit.isChecked).apply()
+                prefs.edit().putString("bad", bad.text.toString()).apply()
                 prefs.edit().putString("note", note.text.toString().trim())
                     .putBoolean("qr", qr.isChecked).putBoolean("score", score.isChecked).apply()
                 prefs.edit().putInt("size", size.progress).putBoolean("full", full.isChecked).putBoolean("lock", lock.isChecked).apply()
@@ -108,7 +110,7 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 96, 48, 48)
-            addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(bad); addView(pick); sliders.forEach { addView(it.first); addView(it.second) }; addView(start); addView(stop)
+            addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(bad); addView(pick); addView(fit); sliders.forEach { addView(it.first); addView(it.second) }; addView(start); addView(stop)
         }) })
     }
 
