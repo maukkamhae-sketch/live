@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.view.*
 import android.webkit.WebView
+import android.webkit.WebViewClient
 import android.widget.FrameLayout
 
 class OverlayService : Service() {
@@ -20,8 +21,8 @@ class OverlayService : Service() {
         startForeground(1, Notification.Builder(this, "ms").setContentTitle("MediaShare aktif")
             .setSmallIcon(android.R.drawable.ic_media_play).build())
         val prefs = getSharedPreferences("ms", MODE_PRIVATE)
-        val percent = prefs.getInt("size", 80)
-        val full = percent == 999
+        val percent = prefs.getInt("size", 70)
+        val full = prefs.getBoolean("full", false)
         val d = resources.displayMetrics.density * percent / 100f
         val locked = full || prefs.getBoolean("lock", false)
         val lp = WindowManager.LayoutParams(if (full) -1 else (320 * d).toInt(), if (full) -1 else (200 * d).toInt(),
@@ -50,6 +51,11 @@ class OverlayService : Service() {
                     }
                     if (e.action == MotionEvent.ACTION_UP) prefs.edit().putInt("x", lp.x).putInt("y", lp.y).apply()
                     true
+                }
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(page: WebView, address: String) {
+                        page.evaluateJavascript("document.documentElement.style.zoom='${percent / 100f}'", null)
+                    }
                 }
                 loadUrl(link)
                 view.addView(this)

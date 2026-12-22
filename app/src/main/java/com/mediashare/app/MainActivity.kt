@@ -29,18 +29,28 @@ class MainActivity : Activity() {
         url2.setSingleLine()
         val start = Button(this).apply { text = "Tampilkan overlay" }
         val stop = Button(this).apply { text = "Matikan overlay" }
-        val size = RadioGroup(this).apply { orientation = RadioGroup.HORIZONTAL }
-        listOf("Kecil" to 60, "Sedang" to 80, "Besar" to 100, "Penuh" to 999).forEach { (label, value) ->
-            val b = RadioButton(this).apply { text = label; id = value }
-            size.addView(b)
+        val label = TextView(this)
+        val size = SeekBar(this).apply {
+            min = 30
+            max = 150
+            progress = prefs.getInt("size", 70)
         }
-        size.check(prefs.getInt("size", 80))
+        label.text = "Ukuran: ${size.progress}%"
+        size.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) { label.text = "Ukuran: $value%" }
+            override fun onStartTrackingTouch(bar: SeekBar) {}
+            override fun onStopTrackingTouch(bar: SeekBar) {}
+        })
+        val full = CheckBox(this).apply {
+            text = "Selayar penuh"
+            isChecked = prefs.getBoolean("full", false)
+        }
         val lock = CheckBox(this).apply {
             text = "Kunci (sentuhan tembus ke game)"
             isChecked = prefs.getBoolean("lock", false)
         }
         start.setOnClickListener {
-            prefs.edit().putInt("size", size.checkedRadioButtonId).putBoolean("lock", lock.isChecked).apply()
+            prefs.edit().putInt("size", size.progress).putBoolean("full", full.isChecked).putBoolean("lock", lock.isChecked).apply()
             val link = url.text.toString().trim()
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -57,7 +67,7 @@ class MainActivity : Activity() {
         setContentView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 96, 48, 48)
-            addView(url); addView(url2); more.forEach { addView(it.second) }; addView(size); addView(lock); addView(start); addView(stop)
+            addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(start); addView(stop)
         })
     }
 }
