@@ -23,9 +23,9 @@ class OverlayService : Service() {
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)
         val wm = getSystemService(WindowManager::class.java)
         val view = WebView(this)
-        view.settings.javaScriptEnabled = true
+        view.settings.javaScriptEnabled = true; view.settings.domStorageEnabled = true
         view.settings.mediaPlaybackRequiresUserGesture = false
-        view.setBackgroundColor(Color.TRANSPARENT)
+        view.setBackgroundColor(Color.argb(80, 0, 0, 0))
         var dx = 0f
         var dy = 0f
         view.setOnTouchListener { _, e ->
