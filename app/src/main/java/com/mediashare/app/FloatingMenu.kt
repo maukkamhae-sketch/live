@@ -18,7 +18,7 @@ fun createMenu(c: Context, groups: List<Pair<String, List<View>>>): View {
         visibility = View.GONE
     }
     menu.addView(logo, LinearLayout.LayoutParams(size, size))
-    menu.addView(panel)
+    menu.addView(panel, LinearLayout.LayoutParams(-2, -2))
 
     val boxes = groups.filter { it.second.isNotEmpty() }.map { (name, views) ->
         CheckBox(c).apply {
