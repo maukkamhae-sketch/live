@@ -1,4 +1,5 @@
 const http = require('http');
+const fs = require('fs');
 const { WebcastPushConnection } = require('tiktok-live-connector');
 
 const USER = process.env.TIKTOK_USER;            // username tanpa @
@@ -16,6 +17,8 @@ function next() {
   clients.forEach(send);
   if (now) setTimeout(next, SEC * 1000);
 }
+const sound = fs.readFileSync(__dirname + '/mawar.mp3');
+const mawar = () => clients.forEach((res) => res.write('event: mawar\ndata: 1\n\n'));
 function add(name, text) {
   const m = String(text).match(/(?:youtu\.be\/|v=|shorts\/|^)([\w-]{11})(?![\w-])/);
   if (!m || queue.length >= 20) return false;
@@ -29,11 +32,13 @@ const page = `<!doctype html><meta name="viewport" content="width=device-width,i
 iframe{width:100%;height:100%;border:0}#n{position:fixed;left:6px;top:6px;background:#000a;padding:3px 8px;border-radius:6px}</style>
 <div id="v"></div><div id="n">MediaShare siap</div>
 <script>
-new EventSource('/events'+location.search).onmessage=e=>{
+const es=new EventSource('/events'+location.search);
+es.addEventListener('mawar',()=>{const a=new Audio('/mawar.mp3'+location.search);a.play()});
+es.onmessage=e=>{
   const d=JSON.parse(e.data);
   v.style.height='100%';
   v.innerHTML=d?'<iframe allow="autoplay" src="https://www.youtube.com/embed/'+d.id+'?autoplay=1&controls=0&playsinline=1"></iframe>':'';
-  n.textContent=d?'Dari '+d.name:'MediaShare siap';
+  n.textContent=d?'Dari '+d.name:'';n.style.display=d?'':'none';
 };
 </script>`;
 
@@ -46,6 +51,11 @@ http.createServer((req, res) => {
     const ping = setInterval(() => res.write(':\n\n'), 20000);
     return req.on('close', () => { clearInterval(ping); clients.delete(res); });
   }
+  if (u.pathname === '/mawar.mp3') {
+    res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': sound.length });
+    return res.end(sound);
+  }
+  if (u.pathname === '/test-mawar') { mawar(); return res.end('suara dikirim'); }
   if (u.pathname === '/test') {
     return res.end(add('Tes', u.searchParams.get('v') || '') ? 'masuk antrean' : 'link salah');
   }
@@ -60,6 +70,7 @@ function connect() {
 }
 live.on('disconnected', () => setTimeout(connect, 15000));
 live.on('gift', (d) => {
+  if (d.giftId === 5655 || /^(rose|mawar)$/i.test(d.giftName || '')) mawar();
   if (d.giftType === 1 && !d.repeatEnd) return; // tunggu combo selesai
   const total = (coins.get(d.uniqueId) || 0) + d.diamondCount * (d.repeatCount || 1);
   coins.set(d.uniqueId, total);

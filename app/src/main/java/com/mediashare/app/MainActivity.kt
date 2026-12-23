@@ -97,7 +97,7 @@ class MainActivity : Activity() {
             val link = url.text.toString().trim()
             if (!Settings.canDrawOverlays(this)) {
                 startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
-            } else if (link.startsWith("https://")) {
+            } else if (link.startsWith("https://") || link.startsWith("http://127.0.0.1")) {
                 val link2 = url2.text.toString().trim()
                 prefs.edit().putString("url2", link2).apply()
                 more.forEach { (key, box) -> prefs.edit().putString(key, box.text.toString().trim()).apply() }
