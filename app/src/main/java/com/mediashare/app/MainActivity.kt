@@ -70,6 +70,13 @@ class MainActivity : Activity() {
             text = "Live YouTube"
             setOnClickListener { startActivity(Intent(context, LiveActivity::class.java)) }
         }
+        val clear = Button(this).apply {
+            text = "Hapus daftar lagu"
+            setOnClickListener {
+                prefs.edit().remove("songs").apply()
+                Toast.makeText(context, "Daftar lagu dikosongkan", Toast.LENGTH_SHORT).show()
+            }
+        }
         val start = Button(this).apply { text = "Tampilkan overlay" }
         val stop = Button(this).apply { text = "Matikan overlay" }
         val label = TextView(this)
@@ -114,7 +121,7 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 96, 48, 48)
-            addView(live); addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(bad); addView(pick); addView(fit); sliders.forEach { addView(it.first); addView(it.second) }; addView(start); addView(stop)
+            addView(live); addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(bad); addView(pick); addView(clear); addView(fit); sliders.forEach { addView(it.first); addView(it.second) }; addView(start); addView(stop)
         }) })
     }
 
@@ -124,7 +131,10 @@ class MainActivity : Activity() {
         val clip = data.clipData
         val uris = if (clip != null) (0 until clip.itemCount).map { clip.getItemAt(it).uri } else listOfNotNull(data.data)
         uris.forEach { contentResolver.takePersistableUriPermission(it, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        getSharedPreferences("ms", MODE_PRIVATE).edit().putString("songs", uris.joinToString("\n")).apply()
-        Toast.makeText(this, "${uris.size} lagu dipilih, tampilkan ulang overlay", Toast.LENGTH_SHORT).show()
+        val store = getSharedPreferences("ms", MODE_PRIVATE)
+        val old = (store.getString("songs", "") ?: "").split("\n").filter { it.isNotEmpty() }
+        val all = (old + uris.map { it.toString() }).distinct()
+        store.edit().putString("songs", all.joinToString("\n")).apply()
+        Toast.makeText(this, "Total ${all.size} lagu, tampilkan ulang overlay", Toast.LENGTH_SHORT).show()
     }
 }

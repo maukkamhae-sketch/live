@@ -39,6 +39,7 @@ class MusicBar(private val c: Context) {
 
     private fun next() {
         index = (index + 1) % songs.size
+        Toast.makeText(c, "Lagu ${index + 1} dari ${songs.size}", Toast.LENGTH_SHORT).show()
         start()
     }
 
@@ -83,6 +84,8 @@ class MusicBar(private val c: Context) {
         wm.addView(row, lp)
         bar = row
     }
+
+    val view: View? get() = bar
 
     fun close() {
         player?.release()

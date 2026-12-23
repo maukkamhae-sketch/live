@@ -3,7 +3,7 @@ dependencies { implementation 'com.github.pedroSG94.RootEncoder:library:2.4.5' }
 android {
   namespace 'com.mediashare.app'
   compileSdk 34
-  defaultConfig { applicationId 'com.mediashare.app'; minSdk 26; targetSdk 33; versionCode 19; versionName '3.0' }
+  defaultConfig { applicationId 'com.mediashare.app'; minSdk 26; targetSdk 33; versionCode 21; versionName '3.2' }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
   kotlinOptions { jvmTarget = '17' }
 }
