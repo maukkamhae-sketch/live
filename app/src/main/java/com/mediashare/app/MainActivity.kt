@@ -66,6 +66,10 @@ class MainActivity : Activity() {
             }
         }
         val fit = CheckBox(this).apply { text = "Isi penuhi kotak"; isChecked = prefs.getBoolean("fit", true) }
+        val live = Button(this).apply {
+            text = "Live YouTube"
+            setOnClickListener { startActivity(Intent(context, LiveActivity::class.java)) }
+        }
         val start = Button(this).apply { text = "Tampilkan overlay" }
         val stop = Button(this).apply { text = "Matikan overlay" }
         val label = TextView(this)
@@ -110,7 +114,7 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 96, 48, 48)
-            addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(bad); addView(pick); addView(fit); sliders.forEach { addView(it.first); addView(it.second) }; addView(start); addView(stop)
+            addView(live); addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(bad); addView(pick); addView(fit); sliders.forEach { addView(it.first); addView(it.second) }; addView(start); addView(stop)
         }) })
     }
 

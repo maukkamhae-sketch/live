@@ -19,6 +19,12 @@ function next() {
 }
 const sound = fs.readFileSync(__dirname + '/mawar.mp3');
 const mawar = () => clients.forEach((res) => res.write('event: mawar\ndata: 1\n\n'));
+const followSound = fs.readFileSync(__dirname + '/follow.mp3');
+const FILE = __dirname + '/followers.json';
+let saved = [];
+try { saved = JSON.parse(fs.readFileSync(FILE)); } catch {}
+const followed = new Set(saved);
+const follow = () => clients.forEach((res) => res.write('event: follow\ndata: 1\n\n'));
 function add(name, text) {
   const m = String(text).match(/(?:youtu\.be\/|v=|shorts\/|^)([\w-]{11})(?![\w-])/);
   if (!m || queue.length >= 20) return false;
@@ -34,6 +40,7 @@ iframe{width:100%;height:100%;border:0}#n{position:fixed;left:6px;top:6px;backgr
 <script>
 const es=new EventSource('/events'+location.search);
 es.addEventListener('mawar',()=>{const a=new Audio('/mawar.mp3'+location.search);a.play()});
+es.addEventListener('follow',()=>{new Audio('/follow.mp3'+location.search).play()});
 es.onmessage=e=>{
   const d=JSON.parse(e.data);
   v.style.height='100%';
@@ -55,6 +62,11 @@ http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': sound.length });
     return res.end(sound);
   }
+  if (u.pathname === '/follow.mp3') {
+    res.writeHead(200, { 'Content-Type': 'audio/mpeg', 'Content-Length': followSound.length });
+    return res.end(followSound);
+  }
+  if (u.pathname === '/test-follow') { follow(); return res.end('suara dikirim'); }
   if (u.pathname === '/test-mawar') { mawar(); return res.end('suara dikirim'); }
   if (u.pathname === '/test') {
     return res.end(add('Tes', u.searchParams.get('v') || '') ? 'masuk antrean' : 'link salah');
@@ -75,6 +87,12 @@ live.on('gift', (d) => {
   const total = (coins.get(d.uniqueId) || 0) + d.diamondCount * (d.repeatCount || 1);
   coins.set(d.uniqueId, total);
   console.log(d.uniqueId, 'saldo', total);
+});
+live.on('follow', (d) => {
+  if (followed.has(d.uniqueId)) return;
+  followed.add(d.uniqueId);
+  fs.writeFile(FILE, JSON.stringify([...followed]), () => {});
+  follow();
 });
 live.on('chat', (d) => {
   const [cmd, link] = d.comment.trim().split(/\s+/);
