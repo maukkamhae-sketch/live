@@ -63,7 +63,7 @@ class OverlayService : Service() {
             b.style.transformOrigin='0 0';
             b.style.transform='translate('+((innerWidth-k*(r-l))/2-o.left-k*(l-o.left))+'px,'+((innerHeight-k*(m-t))/2-o.top-k*(t-o.top))+'px) scale('+k+')';
           },500)})()"""
-        val links = (listOf(url) + listOf("url2", "url3", "url4").map { prefs.getString(it, "") ?: "" }).filter { it.startsWith("https://") || it.startsWith("http://127.0.0.1") }
+        val links = (listOf(url) + listOf("url2", "url3", "url4").map { prefs.getString(it, "") ?: "" }).filter { it.startsWith("https://") || it.startsWith("http://") }
         views = links.map { link ->
             WebView(this).apply {
                 settings.javaScriptEnabled = true
