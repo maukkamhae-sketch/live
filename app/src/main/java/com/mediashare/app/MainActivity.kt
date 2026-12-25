@@ -77,6 +77,18 @@ class MainActivity : Activity() {
                 Toast.makeText(context, "Daftar lagu dikosongkan", Toast.LENGTH_SHORT).show()
             }
         }
+        val donate = Button(this).apply {
+            text = "Donasi untuk Levi"
+            setOnClickListener {
+                val pages = arrayOf("https://sociabuzz.com/levi67/tribe", "https://saweria.co/ImLEVI")
+                android.app.AlertDialog.Builder(context)
+                    .setTitle("Pilih halaman donasi")
+                    .setItems(arrayOf("Sociabuzz", "Saweria")) { _, i ->
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(pages[i])))
+                    }
+                    .show()
+            }
+        }
         val start = Button(this).apply { text = "Tampilkan overlay" }
         val stop = Button(this).apply { text = "Matikan overlay" }
         val label = TextView(this)
@@ -121,7 +133,7 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(48, 96, 48, 48)
-            addView(live); addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(bad); addView(pick); addView(clear); addView(fit); sliders.forEach { addView(it.first); addView(it.second) }; addView(start); addView(stop)
+            addView(donate); addView(live); addView(url); addView(url2); more.forEach { addView(it.second) }; addView(label); addView(size); addView(full); addView(lock); addView(note); addView(qr); addView(score); addView(reset); addView(bad); addView(pick); addView(clear); addView(fit); sliders.forEach { addView(it.first); addView(it.second) }; addView(start); addView(stop)
         }) })
     }
 

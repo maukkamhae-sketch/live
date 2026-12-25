@@ -15,6 +15,7 @@ class OverlayService : Service() {
     private var info: View? = null
     private var censor: View? = null
     private var menu: View? = null
+    private var chat: ChatBox? = null
     private var music: MusicBar? = null
     private var views = listOf<WebView>()
     override fun onBind(intent: Intent?) = null
@@ -107,6 +108,7 @@ class OverlayService : Service() {
             hidden = !hidden
             views.forEachIndexed { i, page -> page.loadUrl(if (hidden) "about:blank" else links[i]) }
             view.visibility = if (hidden) View.GONE else View.VISIBLE
+            chat?.view?.visibility = view.visibility
             button.text = if (hidden) "BUKA" else "SENSOR"
         }
         val bp = WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -136,6 +138,7 @@ class OverlayService : Service() {
         wm.addView(button, bp)
         censor = button
         info = createInfoBox(this, prefs.getBoolean("lock", false))
+        chat = ChatBox(this, prefs.getBoolean("lock", false)).also { it.show() }
         val box = info as? android.view.ViewGroup
         val parts = if (box == null) emptyList() else (0 until box.childCount).map { box.getChildAt(it) }
         menu = createMenu(this, listOf(
@@ -143,7 +146,8 @@ class OverlayService : Service() {
             "Skor dan teks" to parts.filter { it !is android.widget.ImageView },
             "Tombol sensor" to listOfNotNull(censor),
             "Kotak donasi" to listOfNotNull(root),
-            "Musik" to listOfNotNull(music?.view)))
+            "Musik" to listOfNotNull(music?.view),
+            "Live chat" to listOfNotNull(chat?.view)))
         return START_NOT_STICKY
     }
 
@@ -157,6 +161,8 @@ class OverlayService : Service() {
         music = null
         menu?.let { getSystemService(WindowManager::class.java).removeView(it) }
         menu = null
+        chat?.close()
+        chat = null
         views.forEach { it.destroy() }
         root = null
     }

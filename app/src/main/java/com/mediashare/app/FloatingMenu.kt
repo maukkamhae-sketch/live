@@ -38,6 +38,19 @@ fun createMenu(c: Context, groups: List<Pair<String, List<View>>>): View {
     }
     boxes.forEach { panel.addView(it) }
     panel.addView(all)
+    val end = Button(c).apply { text = "End live YouTube" }
+    end.setOnClickListener {
+        if (LiveService.current == null) {
+            Toast.makeText(c, "Tidak sedang live", Toast.LENGTH_SHORT).show()
+        } else if (end.text.toString() == "Ketuk lagi untuk akhiri") {
+            c.stopService(android.content.Intent(c, LiveService::class.java))
+            end.text = "End live YouTube"
+        } else {
+            end.text = "Ketuk lagi untuk akhiri"
+            end.postDelayed({ end.text = "End live YouTube" }, 3000)
+        }
+    }
+    panel.addView(end)
 
     val lp = WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
         WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT)

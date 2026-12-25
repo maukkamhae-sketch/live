@@ -1,6 +1,6 @@
 const http = require('http');
 const fs = require('fs');
-const { WebcastPushConnection } = require('tiktok-live-connector');
+const { TikTokLiveConnection } = require('tiktok-live-connector');
 
 const USER = process.env.TIKTOK_USER;            // username tanpa @
 const KEY = process.env.KEY;                     // kata sandi overlay
@@ -75,28 +75,33 @@ http.createServer((req, res) => {
   res.end(page);
 }).listen(process.env.PORT || 3000);
 
-const live = new WebcastPushConnection(USER);
+const live = new TikTokLiveConnection(USER, process.env.SIGN_KEY ? { signApiKey: process.env.SIGN_KEY } : {});
+const who = (d) => d.user?.uniqueId || d.user?.displayId || d.uniqueId;
 function connect() {
   live.connect().then(() => console.log('Tersambung ke live'))
     .catch((e) => { console.log('Gagal:', e.message); setTimeout(connect, 15000); });
 }
 live.on('disconnected', () => setTimeout(connect, 15000));
 live.on('gift', (d) => {
-  if (d.giftId === 5655 || /^(rose|mawar)$/i.test(d.giftName || '')) mawar();
-  if (d.giftType === 1 && !d.repeatEnd) return; // tunggu combo selesai
-  const total = (coins.get(d.uniqueId) || 0) + d.diamondCount * (d.repeatCount || 1);
-  coins.set(d.uniqueId, total);
-  console.log(d.uniqueId, 'saldo', total);
+  const g = d.giftDetails || d.gift || {};
+  const name = g.giftName || g.name || d.giftName || '';
+  if (Number(d.giftId) === 5655 || /^(rose|mawar)$/i.test(name)) mawar();
+  if ((g.giftType || g.type || d.giftType) === 1 && !d.repeatEnd) return; // tunggu combo selesai
+  const coin = g.diamondCount || d.diamondCount || 0;
+  const total = (coins.get(who(d)) || 0) + coin * (d.repeatCount || 1);
+  coins.set(who(d), total);
+  console.log(who(d), 'kirim', name, 'saldo', total);
 });
 live.on('follow', (d) => {
-  if (followed.has(d.uniqueId)) return;
-  followed.add(d.uniqueId);
+  if (followed.has(who(d))) return;
+  followed.add(who(d));
   fs.writeFile(FILE, JSON.stringify([...followed]), () => {});
   follow();
 });
 live.on('chat', (d) => {
-  const [cmd, link] = d.comment.trim().split(/\s+/);
-  const have = coins.get(d.uniqueId) || 0;
-  if (cmd === '!play' && link && have >= MIN && add(d.uniqueId, link)) coins.set(d.uniqueId, have - MIN);
+  const [cmd, link] = String(d.comment || d.content || '').trim().split(/\s+/);
+  const have = coins.get(who(d)) || 0;
+  if (cmd === '!play' && link && have >= MIN && add(who(d), link)) coins.set(who(d), have - MIN);
 });
+live.on('error', (e) => console.log('Error:', e?.info || e?.message || e));
 connect();
