@@ -25,7 +25,7 @@ class LiveActivity : Activity() {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setText(prefs.getString("streamkey", ""))
         }
-        mic = CheckBox(this).apply { text = "Pakai mikrofon (mati = suara game)" }
+        mic = CheckBox(this).apply { text = "Pakai mikrofon (suara kamu + game)" }
         val quality = Spinner(this).apply {
             adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item,
                 listOf("Hemat 480p", "Normal 720p", "Tajam 1080p"))
@@ -55,7 +55,7 @@ class LiveActivity : Activity() {
             }
         })
         val apiKey = EditText(this).apply {
-            hint = "YouTube API key (untuk chat)"
+            hint = "API key (boleh kosong)"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setText(prefs.getString("apikey", ""))
         }

@@ -38,6 +38,40 @@ fun createMenu(c: Context, groups: List<Pair<String, List<View>>>): View {
     }
     boxes.forEach { panel.addView(it) }
     panel.addView(all)
+    val pause = Button(c).apply { text = "Jeda live" }
+    pause.setOnClickListener {
+        val live = LiveService.current
+        if (live == null) {
+            Toast.makeText(c, "Tidak sedang live", Toast.LENGTH_SHORT).show()
+        } else {
+            val wasMuted = live.isMuted
+            if (!wasMuted) live.toggleMute()
+            panel.visibility = View.GONE
+            val cover = LinearLayout(c).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setBackgroundColor(Color.rgb(20, 10, 45))
+            }
+            cover.addView(TextView(c).apply {
+                text = "Sebentar ya, live dijeda"
+                textSize = 24f
+                setTextColor(Color.WHITE)
+                gravity = Gravity.CENTER
+                setPadding(32, 32, 32, 32)
+            })
+            cover.addView(Button(c).apply {
+                text = "Lanjutkan"
+                setOnClickListener {
+                    wm.removeView(cover)
+                    if (!wasMuted && live.isMuted) live.toggleMute()
+                }
+            }, LinearLayout.LayoutParams(-2, -2))
+            wm.addView(cover, WindowManager.LayoutParams(-1, -1,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.OPAQUE))
+        }
+    }
+    panel.addView(pause)
     val end = Button(c).apply { text = "End live YouTube" }
     end.setOnClickListener {
         if (LiveService.current == null) {

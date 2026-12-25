@@ -15,6 +15,7 @@ class LiveService : Service(), ConnectChecker {
     private var since = 0L
     private var speed = 0L
     private var muted = false
+    private var mix: MicMix? = null
 
     companion object {
         var current: LiveService? = null
@@ -28,9 +29,12 @@ class LiveService : Service(), ConnectChecker {
             if (muted) "  |  SUARA MATI" else "")
     }
 
+    val isMuted get() = muted
+
     fun toggleMute() {
         val s = stream ?: return
         muted = !muted
+        mix?.muted = muted
         if (muted) s.disableAudio() else s.enableAudio()
     }
 
@@ -53,8 +57,10 @@ class LiveService : Service(), ConnectChecker {
         val tall = intent.getBooleanExtra("tall", false)
         val video = display.prepareVideo(if (tall) short else long, if (tall) long else short, 30,
             rate * 1000, 0, resources.displayMetrics.densityDpi)
-        val audio = if (!intent.getBooleanExtra("mic", false) && Build.VERSION.SDK_INT >= 29)
-            display.prepareInternalAudio(128 * 1000, 44100, true)
+        if (intent.getBooleanExtra("mic", false) && Build.VERSION.SDK_INT >= 29) {
+            mix = MicMix().also { it.start(); display.setCustomAudioEffect(it) }
+        }
+        val audio = if (Build.VERSION.SDK_INT >= 29) display.prepareInternalAudio(128 * 1000, 44100, true)
         else display.prepareAudio(128 * 1000, 44100, true)
         stream = display
         current = this
@@ -75,6 +81,8 @@ class LiveService : Service(), ConnectChecker {
         stream?.stopStream()
         stream = null
         current = null
+        mix?.release()
+        mix = null
         if (since != 0L) lastMessage = "Live selesai"
     }
 

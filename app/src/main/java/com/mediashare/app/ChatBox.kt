@@ -13,7 +13,8 @@ import java.net.URLEncoder
 class ChatBox(private val c: Context, private val locked: Boolean) {
     private val prefs = c.getSharedPreferences("ms", Context.MODE_PRIVATE)
     private val wm = c.getSystemService(WindowManager::class.java)
-    private var box: TextView? = null
+    private var box: View? = null
+    private var web: android.webkit.WebView? = null
     private var worker: Thread? = null
     @Volatile private var running = false
     val view: View? get() = box
@@ -34,7 +35,8 @@ class ChatBox(private val c: Context, private val locked: Boolean) {
         val key = prefs.getString("apikey", "") ?: ""
         val video = Regex("(?:v=|youtu\\.be/|/live/|/video/|^)([\\w-]{11})(?![\\w-])")
             .find((prefs.getString("video", "") ?: "").trim())?.groupValues?.get(1)
-        if (key.isEmpty() || video == null) return
+        if (video == null) return
+        if (key.isEmpty()) { showPage(video); return }
 
         val d = c.resources.displayMetrics.density
         val text = TextView(c).apply {
@@ -109,10 +111,66 @@ class ChatBox(private val c: Context, private val locked: Boolean) {
         }.also { it.start() }
     }
 
+    // Tanpa API key: tampilkan halaman chat YouTube langsung
+    private fun showPage(video: String) {
+        val d = c.resources.displayMetrics.density
+        val page = android.webkit.WebView(c)
+        page.settings.javaScriptEnabled = true
+        page.settings.domStorageEnabled = true
+        page.settings.userAgentString =
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36"
+        page.webViewClient = android.webkit.WebViewClient()
+        page.loadUrl("https://www.youtube.com/live_chat?is_popout=1&dark_theme=1&v=$video")
+
+        val handle = TextView(c).apply {
+            text = "CHAT (geser di sini, ketuk untuk muat ulang)"
+            textSize = 11f
+            setTextColor(Color.WHITE)
+            setBackgroundColor(Color.argb(200, 20, 10, 45))
+            setPadding(10, 8, 10, 8)
+        }
+        val frame = android.widget.LinearLayout(c).apply { orientation = android.widget.LinearLayout.VERTICAL }
+        frame.addView(handle, android.widget.LinearLayout.LayoutParams(-1, -2))
+        frame.addView(page, android.widget.LinearLayout.LayoutParams(-1, (220 * d).toInt()))
+
+        val lp = WindowManager.LayoutParams((240 * d).toInt(), -2,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                (if (locked) WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE else 0), PixelFormat.TRANSLUCENT)
+        lp.gravity = Gravity.TOP or Gravity.START
+        lp.x = prefs.getInt("cx", 0)
+        lp.y = prefs.getInt("cy", 300)
+        if (locked) { lp.alpha = 0.8f; handle.visibility = View.GONE }
+        var sx = 0f
+        var sy = 0f
+        var moved = false
+        handle.setOnTouchListener { _, e ->
+            if (e.action == MotionEvent.ACTION_DOWN) { sx = e.rawX - lp.x; sy = e.rawY - lp.y; moved = false }
+            if (e.action == MotionEvent.ACTION_MOVE) {
+                val x = (e.rawX - sx).toInt()
+                val y = (e.rawY - sy).toInt()
+                if (moved || Math.abs(x - lp.x) + Math.abs(y - lp.y) > 20) {
+                    moved = true
+                    lp.x = x; lp.y = y
+                    wm.updateViewLayout(frame, lp)
+                }
+            }
+            if (e.action == MotionEvent.ACTION_UP) {
+                if (moved) prefs.edit().putInt("cx", lp.x).putInt("cy", lp.y).apply() else page.reload()
+            }
+            true
+        }
+        wm.addView(frame, lp)
+        box = frame
+        web = page
+    }
+
     fun close() {
         running = false
         worker?.interrupt()
         box?.let { wm.removeView(it) }
+        web?.destroy()
+        web = null
         box = null
     }
 }
